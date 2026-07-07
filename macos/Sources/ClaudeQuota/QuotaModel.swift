@@ -7,6 +7,8 @@ struct Bucket: Codable {
     let cost_usd: Double?
     let cost_cap: Double?
     let resets_at: String?
+    /// Only set on the model-scoped weekly bucket (e.g. "Fable").
+    let model: String?
 }
 
 /// The full state.json snapshot.
@@ -16,6 +18,8 @@ struct Snapshot: Codable {
     let error: String?
     let five_hour: Bucket?
     let weekly: Bucket?
+    /// Per-model weekly limit (e.g. Fable). Present only on the OAuth basis.
+    let weekly_scoped: Bucket?
 }
 
 /// Reads the cache file every refresh tick and exposes derived view state.
@@ -73,7 +77,12 @@ final class QuotaModel: ObservableObject {
         if statusKey == "error" { return "Claude Code quota — no data" }
         let five = snapshot?.five_hour?.percent.map { "\(Int($0.rounded()))%" } ?? "—"
         let wk   = snapshot?.weekly?.percent.map { "\(Int($0.rounded()))%" } ?? "—"
-        return "Claude Code: 5h \(five) · wk \(wk)"
+        var s = "Claude Code: 5h \(five) · wk \(wk)"
+        if let scoped = snapshot?.weekly_scoped, let p = scoped.percent {
+            let label = scoped.model ?? "scoped"
+            s += " · \(label) \(Int(p.rounded()))%"
+        }
+        return s
     }
 
     /// Age of the snapshot in seconds, or nil if unknown/unparseable.

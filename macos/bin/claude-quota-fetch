@@ -147,13 +147,18 @@ jq -n \
 
   ($blocks.blocks[0] // null) as $blk
   | ([$weekly.weekly[]? | select((.week // .period) == $cur_week)] | first) as $wk
+  # Model-scoped weekly limit (e.g. Fable/Opus) from the OAuth `limits` array.
+  # Anthropic scopes one model separately from the all-model weekly bucket;
+  # it is often the binding constraint well before the others.
+  | (if $usage != null then ($usage.limits // []) else [] end) as $lims
+  | ([$lims[] | select(.kind == "weekly_scoped")] | first) as $scoped
   | (if $blocks != null then round2(if $blk then ($blk.costUSD // 0) else 0 end) else null end) as $five_cost
   | (if $weekly != null then round2(if $wk then ($wk.totalCost // 0) else 0 end) else null end) as $week_cost
   | (if $usage != null then ($usage.five_hour.utilization // 0)
      else pct($five_cost // 0; $five_cap) end) as $five_pct
   | (if $usage != null then ($usage.seven_day.utilization // 0)
      else pct($week_cost // 0; $week_cap) end) as $week_pct
-  | ([$five_pct, $week_pct] | max) as $max_pct
+  | ([$five_pct, $week_pct, ($scoped.percent // 0)] | max) as $max_pct
   | (if $max_pct >= $crit then "crit"
      elif $max_pct >= $warn then "warn"
      else "ok" end) as $status
@@ -183,6 +188,14 @@ jq -n \
         tokens_used: (if $wk != null then ($wk.totalTokens // 0) else null end),
         resets_at: $week_reset,
         week_start: (if $wk != null then ($wk.week // $wk.period) else null end)
+      } else null end),
+      # Model-scoped weekly limit (e.g. Fable). OAuth basis only — null on the
+      # cost fallback, which has no per-model breakdown.
+      weekly_scoped: (if $scoped != null then {
+        percent: round1($scoped.percent // 0),
+        model: ($scoped.scope.model.display_name // "scoped"),
+        resets_at: (if ($scoped.resets_at != null) then ($scoped.resets_at | isoz) else $week_reset end),
+        is_active: ($scoped.is_active // false)
       } else null end)
     }
 ' > "$TMP_FILE"

@@ -65,6 +65,11 @@ utilization percentages *and* their actual reset times (the weekly window is
 rolling, not calendar-aligned). When this works the snapshot is marked
 `"basis": "oauth"` and **matches `/usage` exactly** — no calibration involved.
 
+On this basis the popover also surfaces a **per-model weekly limit** (e.g.
+`Weekly · Fable`) whenever Anthropic scopes one model's weekly quota separately
+from the all-model weekly bucket — often the first ceiling you hit, so it also
+drives the pill color. The row is omitted on the `cost` fallback.
+
 **Fallback: ccusage cost estimation** — used only when the endpoint is
 unreachable (offline, or no Claude Code credentials). The basis is
 **API-equivalent cost**, not raw token count: ccusage's token totals are

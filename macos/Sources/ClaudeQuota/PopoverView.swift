@@ -19,6 +19,10 @@ struct PopoverView: View {
 
             bucket(title: "5-hour block", bucket: model.snapshot?.five_hour)
             bucket(title: "Weekly", bucket: model.snapshot?.weekly)
+            // Per-model weekly limit (e.g. Fable) — only on the OAuth basis.
+            if let scoped = model.snapshot?.weekly_scoped {
+                bucket(title: "Weekly · \(scoped.model ?? "scoped")", bucket: scoped)
+            }
 
             Divider()
 

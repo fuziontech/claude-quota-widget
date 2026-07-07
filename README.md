@@ -74,6 +74,8 @@ The **systemd timer enforces the 5-minute refresh floor** at the kernel level �
 
 **Primary:** Anthropic's OAuth usage endpoint — the exact data `/usage` renders, including the real (rolling) reset times. When the fetch script can read Claude Code's OAuth token from `~/.claude/.credentials.json`, the widget's percentages **match `/usage` exactly** and the snapshot is marked `"basis": "oauth"`.
 
+On the `oauth` basis the popup also shows a **per-model weekly limit** (e.g. `Weekly · Fable`) when Anthropic scopes one model's weekly quota separately from the all-model weekly bucket. It's frequently the first limit you hit, so it feeds the pill's color too. This line is absent on the `cost` fallback, which has no per-model breakdown.
+
 **Fallback:** when the endpoint is unreachable (offline, or no credentials), the script estimates from local JSONL transcripts via ccusage, dividing API-equivalent cost by the `*_CAP_USD` calibration constants (`"basis": "cost"`). This is an approximation — calibrate the caps in `~/.config/claude-quota/limits.env` against your own `/usage` reading if you rely on it. See **Tuning the fallback caps** below.
 
 The dollar values shown in the popup are **API-equivalent** cost (what you'd have paid on pay-per-token), not your subscription billing. They're a "how much is my subscription saving me?" signal, not an invoice.

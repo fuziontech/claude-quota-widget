@@ -204,6 +204,43 @@ PlasmoidItem {
             }
         }
 
+        // Weekly · model-scoped (e.g. Fable) — only present on the OAuth basis.
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            spacing: 2
+            visible: root.snapshot && root.snapshot.weekly_scoped
+            RowLayout {
+                Layout.fillWidth: true
+                PC3.Label {
+                    text: root.snapshot && root.snapshot.weekly_scoped
+                          ? "Weekly · " + root.snapshot.weekly_scoped.model
+                          : "Weekly · scoped"
+                    Layout.fillWidth: true
+                    font.bold: true
+                }
+                PC3.Label {
+                    text: root.snapshot && root.snapshot.weekly_scoped
+                          ? root.snapshot.weekly_scoped.percent.toFixed(1) + "%"
+                          : "—"
+                }
+            }
+            PC3.ProgressBar {
+                Layout.fillWidth: true
+                from: 0; to: 100
+                value: root.snapshot && root.snapshot.weekly_scoped ? root.snapshot.weekly_scoped.percent : 0
+            }
+            PC3.Label {
+                Layout.fillWidth: true
+                opacity: 0.7
+                text: {
+                    if (!root.snapshot || !root.snapshot.weekly_scoped) return ""
+                    return "resets " + relativeTime(root.snapshot.weekly_scoped.resets_at)
+                }
+            }
+        }
+
         Item { Layout.fillHeight: true }
 
         PC3.Label {
@@ -226,7 +263,10 @@ PlasmoidItem {
         if (statusKey === "error") return "Claude Code quota — no data"
         const five = snapshot && snapshot.five_hour ? snapshot.five_hour.percent.toFixed(0) + "%" : "—"
         const wk   = snapshot && snapshot.weekly    ? snapshot.weekly.percent.toFixed(0)    + "%" : "—"
-        return "Claude Code: 5h " + five + " · wk " + wk
+        let s = "Claude Code: 5h " + five + " · wk " + wk
+        if (snapshot && snapshot.weekly_scoped)
+            s += " · " + snapshot.weekly_scoped.model + " " + snapshot.weekly_scoped.percent.toFixed(0) + "%"
+        return s
     }
     toolTipSubText: snapshot && snapshot.five_hour
                     ? "resets in " + relativeTime(snapshot.five_hour.resets_at).replace("in ", "")
